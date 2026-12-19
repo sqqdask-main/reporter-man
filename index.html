@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMD Reports</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b0d12;color:#fff;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:grid;place-items:center;padding:20px
+}
+.panel{
+ width:100%;max-width:480px;background:#151923;
+ border:1px solid #292f3d;border-radius:18px;
+ padding:25px;box-shadow:0 15px 50px #0007
+}
+h1{text-align:center;margin-top:0}
+p{color:#9da7b8;text-align:center}
+select,input,textarea,button{
+ width:100%;padding:13px;margin:8px 0;
+ border-radius:9px;border:1px solid #343c4c;
+ background:#0e121a;color:white;font-size:15px
+}
+textarea{height:110px;resize:vertical}
+button{
+ background:#5865f2;border:0;font-weight:bold;
+ cursor:pointer
+}
+button:hover{background:#4752c4}
+.hidden{display:none}
+#status{text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="panel">
+<h1>CMD Reports</h1>
+<p id="subtitle">نظام إرسال البلاغات</p>
+
+<select id="language" onchange="changeLanguage()">
+<option value="ar">العربية</option>
+<option value="en">English</option>
+</select>
+
+<div id="reportForm">
+<select id="category">
+<option value="Player Bug">Report for player use bugs</option>
+<option value="Banned">Report for banned</option>
+<option value="Exploiter">Report for exploiter</option>
+<option value="Admin Exploiter">Report for Admin exploiter</option>
+</select>
+
+<input id="username" placeholder="اسمك / Your username">
+<input id="reported" placeholder="اسم الشخص المبلغ عنه">
+<textarea id="details" placeholder="اكتب تفاصيل البلاغ..."></textarea>
+<input id="evidence" placeholder="Evidence URL (optional)">
+
+<button onclick="sendReport()" id="sendBtn">إرسال البلاغ</button>
+</div>
+
+<hr style="border-color:#292f3d;margin:25px 0">
+
+<h3 id="organizerTitle">دخول المنظمين</h3>
+<input id="accessCode" type="password" placeholder="Organizer access code">
+<button onclick="organizerLogin()" id="loginBtn">دخول</button>
+<p id="status"></p>
+</div>
+
+<script>
+const API_URL = "YOUR_CLOUDFLARE_WORKER_URL";
+
+let language = "ar";
+
+function changeLanguage(){
+ language=document.getElementById("language").value;
+ document.documentElement.lang=language;
+ document.documentElement.dir=language==="ar"?"rtl":"ltr";
+
+ document.getElementById("subtitle").textContent=
+ language==="ar"?"نظام إرسال البلاغات":"Report submission system";
+
+ document.getElementById("organizerTitle").textContent=
+ language==="ar"?"دخول المنظمين":"Organizer Login";
+
+ document.getElementById("loginBtn").textContent=
+ language==="ar"?"دخول":"Login";
+
+ document.getElementById("sendBtn").textContent=
+ language==="ar"?"إرسال البلاغ":"Submit Report";
+
+ document.getElementById("username").placeholder=
+ language==="ar"?"اسمك":"Your username";
+
+ document.getElementById("reported").placeholder=
+ language==="ar"?"اسم الشخص المبلغ عنه":"Reported player's name";
+
+ document.getElementById("details").placeholder=
+ language==="ar"?"اكتب تفاصيل البلاغ...":"Write report details...";
+
+ document.getElementById("evidence").placeholder=
+ language==="ar"?"رابط الدليل (اختياري)":"Evidence URL (optional)";
+
+ document.getElementById("accessCode").placeholder=
+ language==="ar"?"رمز دخول المنظم":"Organizer access code";
+}
+
+async function sendReport(){
+ const data={
+  category:document.getElementById("category").value,
+  username:document.getElementById("username").value.trim(),
+  reported:document.getElementById("reported").value.trim(),
+  details:document.getElementById("details").value.trim(),
+  evidence:document.getElementById("evidence").value.trim(),
+  language
+ };
+
+ if(!data.username||!data.details){
+  alert(language==="ar"?"أكمل البيانات المطلوبة":"Please complete the required fields");
+  return;
+ }
+
+ const button=document.getElementById("sendBtn");
+ button.disabled=true;
+
+ try{
+  const response=await fetch(API_URL+"/report",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(data)
+  });
+
+  if(!response.ok)throw new Error();
+
+  document.getElementById("status").textContent=
+   language==="ar"?"تم إرسال البلاغ بنجاح":"Report submitted successfully";
+
+  document.getElementById("username").value="";
+  document.getElementById("reported").value="";
+  document.getElementById("details").value="";
+  document.getElementById("evidence").value="";
+ }catch(e){
+  document.getElementById("status").textContent=
+   language==="ar"?"حدث خطأ، حاول لاحقًا":"Error. Please try again.";
+ }finally{
+  button.disabled=false;
+ }
+}
+
+async function organizerLogin(){
+ const code=document.getElementById("accessCode").value;
+
+ try{
+  const response=await fetch(API_URL+"/login",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({code})
+  });
+
+  const result=await response.json();
+
+  document.getElementById("status").textContent=
+   result.success
+   ?(language==="ar"?"تم تسجيل الدخول":"Login successful")
+   :(language==="ar"?"رمز الدخول غير صحيح":"Invalid access code");
+ }catch(e){
+  document.getElementById("status").textContent=
+   language==="ar"?"تعذر الاتصال بالخادم":"Cannot connect to server";
+ }
+}
+</script>
+</body>
+</html>
