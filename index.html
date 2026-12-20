@@ -1,224 +1,218 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CMD Reports</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report System</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;min-height:100vh;padding:20px;
- display:flex;justify-content:center;align-items:center;
- background:#090b10;color:#fff;font-family:Arial,sans-serif
-}
-.container{
- width:100%;max-width:480px;background:#141923;
- border:1px solid #293244;border-radius:18px;
- padding:25px;box-shadow:0 15px 50px #0008
-}
-h1{text-align:center;margin:5px 0}
-.subtitle{text-align:center;color:#929bad;margin-bottom:25px}
-label{display:block;margin:13px 0 6px;color:#c8ceda}
-input,select,textarea{
- width:100%;padding:13px;border-radius:9px;
- border:1px solid #30394a;background:#0c111a;
- color:white;font-size:15px;outline:none
-}
-textarea{height:120px;resize:vertical}
-input:focus,select:focus,textarea:focus{border-color:#7280ff}
-button{
- width:100%;padding:14px;margin-top:18px;
- border:0;border-radius:9px;background:#5865f2;
- color:white;font-size:16px;font-weight:bold;cursor:pointer
-}
-button:disabled{opacity:.5;cursor:wait}
-#status{text-align:center;margin-top:15px;color:#aeb9cc}
-hr{border:0;border-top:1px solid #30394a;margin:25px 0}
-.small{text-align:center;color:#7f899a;font-size:12px}
+  :root{
+    --bg:#0f1115; --card:#181b22; --accent:#5865F2; --accent-h:#4752c4;
+    --text:#f2f3f5; --muted:#9aa0ac; --danger:#ed4245; --ok:#3ba55d;
+    --border:#2a2d35;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at top,#1b1e27,var(--bg));
+    font-family:'Segoe UI',Tahoma,Arial,sans-serif; color:var(--text); padding:20px;
+  }
+  .card{
+    width:100%; max-width:460px; background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,.4);
+  }
+  .lang-switch{
+    display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px;
+  }
+  .lang-switch button{
+    background:none; border:1px solid var(--border); color:var(--muted);
+    padding:5px 12px; border-radius:8px; cursor:pointer; font-size:13px;
+  }
+  .lang-switch button.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  h1{font-size:20px; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:20px;}
+  label{display:block; font-size:13px; color:var(--muted); margin:14px 0 6px;}
+  select, input{
+    width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border);
+    background:#0f1115; color:var(--text); font-size:14px; outline:none;
+  }
+  select:focus, input:focus{border-color:var(--accent);}
+  button.submit{
+    margin-top:22px; width:100%; padding:13px; border:none; border-radius:10px;
+    background:var(--accent); color:#fff; font-size:15px; font-weight:600; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  button.submit:hover{background:var(--accent-h);}
+  button.submit:disabled{opacity:.7; cursor:not-allowed;}
+  .spinner{
+    width:16px; height:16px; border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; display:none;
+  }
+  .spinner.show{display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .status{
+    margin-top:16px; padding:10px 12px; border-radius:10px; font-size:13px; display:none;
+  }
+  .status.ok{display:block; background:rgba(59,165,93,.15); color:var(--ok); border:1px solid rgba(59,165,93,.3);}
+  .status.err{display:block; background:rgba(237,66,69,.15); color:var(--danger); border:1px solid rgba(237,66,69,.3);}
 </style>
 </head>
-
 <body>
-<main class="container">
-<h1>CMD Reports</h1>
-<p class="subtitle" id="subtitle">نظام البلاغات الرسمي</p>
+<div class="card">
+  <div class="lang-switch">
+    <button id="btn-ar" class="active" onclick="setLang('ar')">العربية</button>
+    <button id="btn-en" onclick="setLang('en')">English</button>
+  </div>
 
-<label id="langLabel">اللغة</label>
-<select id="language" onchange="changeLanguage()">
-<option value="ar">العربية</option>
-<option value="en">English</option>
-</select>
+  <h1 id="title">نظام الإبلاغ</h1>
+  <div class="sub" id="subtitle">اختر نوع البلاغ وأدخل التفاصيل</div>
 
-<form id="reportForm">
-<label id="categoryLabel">نوع البلاغ</label>
-<select id="category" required>
-<option value="Player Bug">Report for player use bugs</option>
-<option value="Banned">Report for banned</option>
-<option value="Exploiter">Report for exploiter</option>
-<option value="Admin Exploiter">Report for Admin exploiter</option>
-</select>
+  <label id="lbl-type">نوع البلاغ</label>
+  <select id="reportType">
+    <option value="player" data-ar="إبلاغ لاعب" data-en="Report a Player">إبلاغ لاعب</option>
+    <option value="admin" data-ar="إبلاغ ادمن مخرب" data-en="Report a Corrupt Admin">إبلاغ ادمن مخرب</option>
+    <option value="bugger" data-ar="إبلاغ لاعب يستخدم اخطاء (bugs)" data-en="Report a Player Using Bugs">إبلاغ لاعب يستخدم اخطاء (bugs)</option>
+    <option value="bug" data-ar="إبلاغ bug" data-en="Report a Bug">إبلاغ bug</option>
+    <option value="character" data-ar="إبلاغ شخصية لاعب" data-en="Report a Player's Character">إبلاغ شخصية لاعب</option>
+  </select>
 
-<label id="usernameLabel">اسمك</label>
-<input id="username" maxlength="100" required>
+  <label id="lbl-target">اسم اللي بتبلغ عليه</label>
+  <input type="text" id="targetName" placeholder="">
 
-<label id="reportedLabel">اسم الشخص المبلغ عنه</label>
-<input id="reported" maxlength="100">
+  <label id="lbl-self">اسمك في اللعبة</label>
+  <input type="text" id="selfName" placeholder="">
 
-<label id="detailsLabel">تفاصيل البلاغ</label>
-<textarea id="details" maxlength="1500" required></textarea>
+  <label id="lbl-details">تفاصيل إضافية (اختياري)</label>
+  <input type="text" id="details" placeholder="">
 
-<label id="evidenceLabel">رابط الدليل (اختياري)</label>
-<input id="evidence" type="url" maxlength="500"
-placeholder="https://">
+  <button class="submit" id="submitBtn" onclick="sendReport()">
+    <span class="spinner" id="spinner"></span>
+    <span id="submitText">إرسال</span>
+  </button>
 
-<button id="sendBtn" type="submit">إرسال البلاغ</button>
-</form>
-
-<div id="status" role="status"></div>
-
-<hr>
-
-<h3 id="organizerTitle">دخول المنظمين</h3>
-<input id="accessCode" type="password" placeholder="رمز الدخول">
-<button id="loginBtn" type="button" onclick="organizerLogin()">دخول</button>
-<p class="small" id="loginStatus"></p>
-
-</main>
+  <div class="status" id="status"></div>
+</div>
 
 <script>
-/*
-  تنبيه:
-  لا تضع Webhook داخل موقع GitHub Pages العام.
-  استخدم Worker وسيطًا يحفظ الرابط بأمان.
-*/
-const API_URL = "YOUR_CLOUDFLARE_WORKER_URL";
-
-let lang = "ar";
+const WEBHOOK_URL = "https://discord.com/api/webhooks/1583995707176525925/_pAjjBV0Mlnuqq0_Ee_6u2ZBc_PPzhAutv49ZHyLrTspipgk1kUW3e0youdTRPq0Xkhm";
 
 const translations = {
- ar:{
-  subtitle:"نظام البلاغات الرسمي",
-  lang:"اللغة",
-  category:"نوع البلاغ",
-  username:"اسمك",
-  reported:"اسم الشخص المبلغ عنه",
-  details:"تفاصيل البلاغ",
-  evidence:"رابط الدليل (اختياري)",
-  send:"إرسال البلاغ",
-  organizer:"دخول المنظمين",
-  code:"رمز الدخول",
-  login:"دخول",
-  success:"تم إرسال البلاغ بنجاح",
-  failed:"تعذر إرسال البلاغ، حاول مرة أخرى",
-  required:"يرجى تعبئة اسمك وتفاصيل البلاغ",
-  loginSuccess:"تم تسجيل الدخول",
-  loginFailed:"رمز الدخول غير صحيح"
- },
- en:{
-  subtitle:"Official Reporting System",
-  lang:"Language",
-  category:"Report Category",
-  username:"Your Username",
-  reported:"Reported Player",
-  details:"Report Details",
-  evidence:"Evidence URL (optional)",
-  send:"Submit Report",
-  organizer:"Organizer Login",
-  code:"Access Code",
-  login:"Login",
-  success:"Report submitted successfully",
-  failed:"Failed to submit report",
-  required:"Please enter your username and details",
-  loginSuccess:"Login successful",
-  loginFailed:"Invalid access code"
- }
+  ar: {
+    title: "نظام الإبلاغ",
+    subtitle: "اختر نوع البلاغ وأدخل التفاصيل",
+    lblType: "نوع البلاغ",
+    lblTarget: "اسم اللي بتبلغ عليه",
+    lblSelf: "اسمك في اللعبة",
+    lblDetails: "تفاصيل إضافية (اختياري)",
+    submit: "إرسال",
+    sending: "جاري الإرسال...",
+    okMsg: "✅ تم إرسال البلاغ بنجاح!",
+    errMsg: "❌ حدث خطأ أثناء الإرسال، حاول مرة أخرى.",
+    fillMsg: "⚠️ من فضلك عبّي الاسمين."
+  },
+  en: {
+    title: "Report System",
+    subtitle: "Choose a report type and fill in the details",
+    lblType: "Report Type",
+    lblTarget: "Name of the person you're reporting",
+    lblSelf: "Your in-game name",
+    lblDetails: "Additional details (optional)",
+    submit: "Submit",
+    sending: "Sending...",
+    okMsg: "✅ Report sent successfully!",
+    errMsg: "❌ Something went wrong, please try again.",
+    fillMsg: "⚠️ Please fill in both names."
+  }
 };
 
-function changeLanguage(){
- lang=document.getElementById("language").value;
- const t=translations[lang];
+let currentLang = "ar";
 
- document.documentElement.lang=lang;
- document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+function setLang(lang){
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.getElementById("btn-ar").classList.toggle("active", lang === "ar");
+  document.getElementById("btn-en").classList.toggle("active", lang === "en");
 
- document.getElementById("subtitle").textContent=t.subtitle;
- document.getElementById("langLabel").textContent=t.lang;
- document.getElementById("categoryLabel").textContent=t.category;
- document.getElementById("usernameLabel").textContent=t.username;
- document.getElementById("reportedLabel").textContent=t.reported;
- document.getElementById("detailsLabel").textContent=t.details;
- document.getElementById("evidenceLabel").textContent=t.evidence;
- document.getElementById("sendBtn").textContent=t.send;
- document.getElementById("organizerTitle").textContent=t.organizer;
- document.getElementById("accessCode").placeholder=t.code;
- document.getElementById("loginBtn").textContent=t.login;
+  const t = translations[lang];
+  document.getElementById("title").textContent = t.title;
+  document.getElementById("subtitle").textContent = t.subtitle;
+  document.getElementById("lbl-type").textContent = t.lblType;
+  document.getElementById("lbl-target").textContent = t.lblTarget;
+  document.getElementById("lbl-self").textContent = t.lblSelf;
+  document.getElementById("lbl-details").textContent = t.lblDetails;
+  document.getElementById("submitText").textContent = t.submit;
+
+  document.querySelectorAll("#reportType option").forEach(opt=>{
+    opt.textContent = lang === "ar" ? opt.dataset.ar : opt.dataset.en;
+  });
+
+  document.getElementById("status").style.display = "none";
 }
 
-document.getElementById("reportForm").addEventListener("submit",async e=>{
- e.preventDefault();
+async function sendReport(){
+  const t = translations[currentLang];
+  const type = document.getElementById("reportType");
+  const typeLabel = currentLang === "ar" ? type.options[type.selectedIndex].dataset.ar : type.options[type.selectedIndex].dataset.en;
+  const target = document.getElementById("targetName").value.trim();
+  const self = document.getElementById("selfName").value.trim();
+  const details = document.getElementById("details").value.trim();
+  const statusEl = document.getElementById("status");
+  const btn = document.getElementById("submitBtn");
+  const spinner = document.getElementById("spinner");
 
- const t=translations[lang];
- const button=document.getElementById("sendBtn");
- const status=document.getElementById("status");
+  statusEl.className = "status";
+  statusEl.style.display = "none";
 
- const data={
-  category:document.getElementById("category").value,
-  username:document.getElementById("username").value.trim(),
-  reported:document.getElementById("reported").value.trim(),
-  details:document.getElementById("details").value.trim(),
-  evidence:document.getElementById("evidence").value.trim(),
-  language:lang
- };
+  if(!target || !self){
+    statusEl.textContent = t.fillMsg;
+    statusEl.className = "status err";
+    return;
+  }
 
- if(!data.username||!data.details){
-  status.textContent=t.required;
-  return;
- }
+  btn.disabled = true;
+  spinner.classList.add("show");
+  document.getElementById("submitText").textContent = t.sending;
 
- button.disabled=true;
- status.textContent="...";
+  const payload = {
+    embeds: [{
+      title: "📩 New Report / بلاغ جديد",
+      color: 0x5865F2,
+      fields: [
+        { name: "Type / النوع", value: typeLabel, inline: false },
+        { name: "Reported / المبلغ عنه", value: target, inline: true },
+        { name: "Reporter / المبلّغ", value: self, inline: true },
+        { name: "Details / التفاصيل", value: details || "—", inline: false }
+      ],
+      timestamp: new Date().toISOString()
+    }]
+  };
 
- try{
-  const response=await fetch(API_URL+"/report",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(data)
-  });
+  try{
+    await new Promise(r => setTimeout(r, 3000));
+    const res = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-  if(!response.ok)throw new Error();
-
-  status.textContent=t.success;
-  e.target.reset();
-
- }catch(error){
-  status.textContent=t.failed;
- }finally{
-  button.disabled=false;
- }
-});
-
-async function organizerLogin(){
- const code=document.getElementById("accessCode").value;
- const status=document.getElementById("loginStatus");
- const t=translations[lang];
-
- try{
-  const response=await fetch(API_URL+"/login",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({code})
-  });
-
-  const result=await response.json();
-
-  status.textContent=result.success?
-   t.loginSuccess:t.loginFailed;
-
- }catch(error){
-  status.textContent=t.failed;
- }
+    if(res.ok || res.status === 204){
+      statusEl.textContent = t.okMsg;
+      statusEl.className = "status ok";
+      document.getElementById("targetName").value = "";
+      document.getElementById("selfName").value = "";
+      document.getElementById("details").value = "";
+    } else {
+      statusEl.textContent = t.errMsg;
+      statusEl.className = "status err";
+    }
+  } catch(e){
+    statusEl.textContent = t.errMsg;
+    statusEl.className = "status err";
+  } finally {
+    btn.disabled = false;
+    spinner.classList.remove("show");
+    document.getElementById("submitText").textContent = t.submit;
+  }
 }
 </script>
 </body>
