@@ -3,126 +3,182 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CMD Reports</title>
+
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#0b0d12;color:#fff;
- font-family:Arial,sans-serif;min-height:100vh;
- display:grid;place-items:center;padding:20px
+ margin:0;min-height:100vh;padding:20px;
+ display:flex;justify-content:center;align-items:center;
+ background:#090b10;color:#fff;font-family:Arial,sans-serif
 }
-.panel{
- width:100%;max-width:480px;background:#151923;
- border:1px solid #292f3d;border-radius:18px;
- padding:25px;box-shadow:0 15px 50px #0007
+.container{
+ width:100%;max-width:480px;background:#141923;
+ border:1px solid #293244;border-radius:18px;
+ padding:25px;box-shadow:0 15px 50px #0008
 }
-h1{text-align:center;margin-top:0}
-p{color:#9da7b8;text-align:center}
-select,input,textarea,button{
- width:100%;padding:13px;margin:8px 0;
- border-radius:9px;border:1px solid #343c4c;
- background:#0e121a;color:white;font-size:15px
+h1{text-align:center;margin:5px 0}
+.subtitle{text-align:center;color:#929bad;margin-bottom:25px}
+label{display:block;margin:13px 0 6px;color:#c8ceda}
+input,select,textarea{
+ width:100%;padding:13px;border-radius:9px;
+ border:1px solid #30394a;background:#0c111a;
+ color:white;font-size:15px;outline:none
 }
-textarea{height:110px;resize:vertical}
+textarea{height:120px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:#7280ff}
 button{
- background:#5865f2;border:0;font-weight:bold;
- cursor:pointer
+ width:100%;padding:14px;margin-top:18px;
+ border:0;border-radius:9px;background:#5865f2;
+ color:white;font-size:16px;font-weight:bold;cursor:pointer
 }
-button:hover{background:#4752c4}
-.hidden{display:none}
-#status{text-align:center;margin-top:12px}
+button:disabled{opacity:.5;cursor:wait}
+#status{text-align:center;margin-top:15px;color:#aeb9cc}
+hr{border:0;border-top:1px solid #30394a;margin:25px 0}
+.small{text-align:center;color:#7f899a;font-size:12px}
 </style>
 </head>
-<body>
-<div class="panel">
-<h1>CMD Reports</h1>
-<p id="subtitle">نظام إرسال البلاغات</p>
 
+<body>
+<main class="container">
+<h1>CMD Reports</h1>
+<p class="subtitle" id="subtitle">نظام البلاغات الرسمي</p>
+
+<label id="langLabel">اللغة</label>
 <select id="language" onchange="changeLanguage()">
 <option value="ar">العربية</option>
 <option value="en">English</option>
 </select>
 
-<div id="reportForm">
-<select id="category">
+<form id="reportForm">
+<label id="categoryLabel">نوع البلاغ</label>
+<select id="category" required>
 <option value="Player Bug">Report for player use bugs</option>
 <option value="Banned">Report for banned</option>
 <option value="Exploiter">Report for exploiter</option>
 <option value="Admin Exploiter">Report for Admin exploiter</option>
 </select>
 
-<input id="username" placeholder="اسمك / Your username">
-<input id="reported" placeholder="اسم الشخص المبلغ عنه">
-<textarea id="details" placeholder="اكتب تفاصيل البلاغ..."></textarea>
-<input id="evidence" placeholder="Evidence URL (optional)">
+<label id="usernameLabel">اسمك</label>
+<input id="username" maxlength="100" required>
 
-<button onclick="sendReport()" id="sendBtn">إرسال البلاغ</button>
-</div>
+<label id="reportedLabel">اسم الشخص المبلغ عنه</label>
+<input id="reported" maxlength="100">
 
-<hr style="border-color:#292f3d;margin:25px 0">
+<label id="detailsLabel">تفاصيل البلاغ</label>
+<textarea id="details" maxlength="1500" required></textarea>
+
+<label id="evidenceLabel">رابط الدليل (اختياري)</label>
+<input id="evidence" type="url" maxlength="500"
+placeholder="https://">
+
+<button id="sendBtn" type="submit">إرسال البلاغ</button>
+</form>
+
+<div id="status" role="status"></div>
+
+<hr>
 
 <h3 id="organizerTitle">دخول المنظمين</h3>
-<input id="accessCode" type="password" placeholder="Organizer access code">
-<button onclick="organizerLogin()" id="loginBtn">دخول</button>
-<p id="status"></p>
-</div>
+<input id="accessCode" type="password" placeholder="رمز الدخول">
+<button id="loginBtn" type="button" onclick="organizerLogin()">دخول</button>
+<p class="small" id="loginStatus"></p>
+
+</main>
 
 <script>
+/*
+  تنبيه:
+  لا تضع Webhook داخل موقع GitHub Pages العام.
+  استخدم Worker وسيطًا يحفظ الرابط بأمان.
+*/
 const API_URL = "YOUR_CLOUDFLARE_WORKER_URL";
 
-let language = "ar";
+let lang = "ar";
+
+const translations = {
+ ar:{
+  subtitle:"نظام البلاغات الرسمي",
+  lang:"اللغة",
+  category:"نوع البلاغ",
+  username:"اسمك",
+  reported:"اسم الشخص المبلغ عنه",
+  details:"تفاصيل البلاغ",
+  evidence:"رابط الدليل (اختياري)",
+  send:"إرسال البلاغ",
+  organizer:"دخول المنظمين",
+  code:"رمز الدخول",
+  login:"دخول",
+  success:"تم إرسال البلاغ بنجاح",
+  failed:"تعذر إرسال البلاغ، حاول مرة أخرى",
+  required:"يرجى تعبئة اسمك وتفاصيل البلاغ",
+  loginSuccess:"تم تسجيل الدخول",
+  loginFailed:"رمز الدخول غير صحيح"
+ },
+ en:{
+  subtitle:"Official Reporting System",
+  lang:"Language",
+  category:"Report Category",
+  username:"Your Username",
+  reported:"Reported Player",
+  details:"Report Details",
+  evidence:"Evidence URL (optional)",
+  send:"Submit Report",
+  organizer:"Organizer Login",
+  code:"Access Code",
+  login:"Login",
+  success:"Report submitted successfully",
+  failed:"Failed to submit report",
+  required:"Please enter your username and details",
+  loginSuccess:"Login successful",
+  loginFailed:"Invalid access code"
+ }
+};
 
 function changeLanguage(){
- language=document.getElementById("language").value;
- document.documentElement.lang=language;
- document.documentElement.dir=language==="ar"?"rtl":"ltr";
+ lang=document.getElementById("language").value;
+ const t=translations[lang];
 
- document.getElementById("subtitle").textContent=
- language==="ar"?"نظام إرسال البلاغات":"Report submission system";
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
 
- document.getElementById("organizerTitle").textContent=
- language==="ar"?"دخول المنظمين":"Organizer Login";
-
- document.getElementById("loginBtn").textContent=
- language==="ar"?"دخول":"Login";
-
- document.getElementById("sendBtn").textContent=
- language==="ar"?"إرسال البلاغ":"Submit Report";
-
- document.getElementById("username").placeholder=
- language==="ar"?"اسمك":"Your username";
-
- document.getElementById("reported").placeholder=
- language==="ar"?"اسم الشخص المبلغ عنه":"Reported player's name";
-
- document.getElementById("details").placeholder=
- language==="ar"?"اكتب تفاصيل البلاغ...":"Write report details...";
-
- document.getElementById("evidence").placeholder=
- language==="ar"?"رابط الدليل (اختياري)":"Evidence URL (optional)";
-
- document.getElementById("accessCode").placeholder=
- language==="ar"?"رمز دخول المنظم":"Organizer access code";
+ document.getElementById("subtitle").textContent=t.subtitle;
+ document.getElementById("langLabel").textContent=t.lang;
+ document.getElementById("categoryLabel").textContent=t.category;
+ document.getElementById("usernameLabel").textContent=t.username;
+ document.getElementById("reportedLabel").textContent=t.reported;
+ document.getElementById("detailsLabel").textContent=t.details;
+ document.getElementById("evidenceLabel").textContent=t.evidence;
+ document.getElementById("sendBtn").textContent=t.send;
+ document.getElementById("organizerTitle").textContent=t.organizer;
+ document.getElementById("accessCode").placeholder=t.code;
+ document.getElementById("loginBtn").textContent=t.login;
 }
 
-async function sendReport(){
+document.getElementById("reportForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const t=translations[lang];
+ const button=document.getElementById("sendBtn");
+ const status=document.getElementById("status");
+
  const data={
   category:document.getElementById("category").value,
   username:document.getElementById("username").value.trim(),
   reported:document.getElementById("reported").value.trim(),
   details:document.getElementById("details").value.trim(),
   evidence:document.getElementById("evidence").value.trim(),
-  language
+  language:lang
  };
 
  if(!data.username||!data.details){
-  alert(language==="ar"?"أكمل البيانات المطلوبة":"Please complete the required fields");
+  status.textContent=t.required;
   return;
  }
 
- const button=document.getElementById("sendBtn");
  button.disabled=true;
+ status.textContent="...";
 
  try{
   const response=await fetch(API_URL+"/report",{
@@ -133,23 +189,20 @@ async function sendReport(){
 
   if(!response.ok)throw new Error();
 
-  document.getElementById("status").textContent=
-   language==="ar"?"تم إرسال البلاغ بنجاح":"Report submitted successfully";
+  status.textContent=t.success;
+  e.target.reset();
 
-  document.getElementById("username").value="";
-  document.getElementById("reported").value="";
-  document.getElementById("details").value="";
-  document.getElementById("evidence").value="";
- }catch(e){
-  document.getElementById("status").textContent=
-   language==="ar"?"حدث خطأ، حاول لاحقًا":"Error. Please try again.";
+ }catch(error){
+  status.textContent=t.failed;
  }finally{
   button.disabled=false;
  }
-}
+});
 
 async function organizerLogin(){
  const code=document.getElementById("accessCode").value;
+ const status=document.getElementById("loginStatus");
+ const t=translations[lang];
 
  try{
   const response=await fetch(API_URL+"/login",{
@@ -160,13 +213,11 @@ async function organizerLogin(){
 
   const result=await response.json();
 
-  document.getElementById("status").textContent=
-   result.success
-   ?(language==="ar"?"تم تسجيل الدخول":"Login successful")
-   :(language==="ar"?"رمز الدخول غير صحيح":"Invalid access code");
- }catch(e){
-  document.getElementById("status").textContent=
-   language==="ar"?"تعذر الاتصال بالخادم":"Cannot connect to server";
+  status.textContent=result.success?
+   t.loginSuccess:t.loginFailed;
+
+ }catch(error){
+  status.textContent=t.failed;
  }
 }
 </script>
